@@ -4,7 +4,7 @@ pipeline {
   environment {
     // must be a quoted string
     GITHUB_REPO_URL = 'https://github.com/Iamrutujathombare/E-Commerce-spring-boot-application.git'
-    TARGET = "ubuntu@3.110.222.111"
+    TARGET = "ubuntu@13.203.75.59"
   }
 
   stages {
