@@ -1,44 +1,45 @@
 pipeline {
-    agent any
+  agent any
 
-    environment {
-        GITHUB_REPO_URL = https://github.com/Iamrutujathombare/E-Commerce-spring-boot-application.git
-        TARGET = "ubuntu@3.110.222.111"
+  environment {
+    // must be a quoted string
+    GITHUB_REPO_URL = 'https://github.com/Iamrutujathombare/E-Commerce-spring-boot-application.git'
+    TARGET = "ubuntu@3.110.222.111"
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        // using the env var
+        git url: "${GITHUB_REPO_URL}", branch: 'main'
+      }
     }
 
-    stages {
-
-        stage('Checkout') {
-            steps {
-                git url: "${GITHUB_REPO_URL}", branch: 'main'
-            }
-        }
-
-        stage('Build') {
-            steps {
-                sh 'cd JtProject && mvn clean package -DskipTests'
-            }
-        }
-
-        stage('Deploy to EC2') {
-            steps {
-                sshagent(['node-key']) {
-                    sh '''
-                    ssh -o StrictHostKeyChecking=no $TARGET "sudo mkdir -p /opt/app"
-                    rsync -avz JtProject/target/*.jar $TARGET:/opt/app/app.jar
-                    ssh $TARGET "sudo systemctl restart ecommerce"
-                    '''
-                }
-            }
-        }
+    stage('Build') {
+      steps {
+        // run on the agent
+        sh 'cd JtProject && mvn -B clean package -DskipTests'
+      }
     }
 
-    post {
-        success {
-            echo 'Pipeline succeeded!'
+    stage('Deploy to EC2') {
+      steps {
+        // 'node-key' must be a configured SSH credentials id in Jenkins (SSH private key)
+        sshagent(['node-key']) {
+          // triple-single-quoted string is passed to the shell; shell will expand $TARGET
+          sh '''
+            set -e
+            ssh -o StrictHostKeyChecking=no $TARGET "sudo mkdir -p /opt/app"
+            rsync -avz --delete JtProject/target/*.jar $TARGET:/opt/app/app.jar
+            ssh -o StrictHostKeyChecking=no $TARGET "sudo systemctl restart ecommerce"
+          '''
         }
-        failure {
-            echo 'Pipeline failed!'
-        }
+      }
     }
+  }
+
+  post {
+    success { echo 'Pipeline succeeded!' }
+    failure { echo 'Pipeline failed!' }
+  }
 }
